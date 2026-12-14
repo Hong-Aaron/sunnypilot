@@ -81,6 +81,7 @@ class CarController(CarControllerBase, GasInterceptorCarController):
     self.secoc_lta_message_counter = 0
     self.secoc_acc_message_counter = 0
     self.secoc_prev_reset_counter = 0
+    self.steer_req_reset_timer = 0
 
   def update(self, CC, CC_SP, CS, now_nanos):
     actuators = CC.actuators
@@ -134,6 +135,19 @@ class CarController(CarControllerBase, GasInterceptorCarController):
                                                        CC.latActive, self.params.ANGLE_LIMITS)
 
     self.last_torque = apply_torque
+    RESET_INTERVAL = 750  # 7.5 秒 (750 frames @ 100Hz)
+    RESET_DURATION = 2    # 持續 20ms (2 frames)
+    if CC.latActive:
+      self.steer_req_reset_timer += 1
+    else:
+      self.steer_req_reset_timer = 0
+
+    is_reset_window = (self.steer_req_reset_timer % RESET_INTERVAL) < RESET_DURATION
+    is_straight = abs(CS.out.steeringAngleDeg) < 4.5
+
+    if CC.latActive and is_reset_window and is_straight:
+      apply_steer_req = False
+      apply_torque = 0
 
     # toyota can trace shows STEERING_LKA at 42Hz, with counter adding alternatively 1 and 2;
     # sending it at 100Hz seem to allow a higher rate limit, as the rate limit seems imposed
