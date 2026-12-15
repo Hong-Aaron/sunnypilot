@@ -117,6 +117,18 @@ class CarController(CarControllerBase, GasInterceptorCarController):
     self.steer_rate_counter, apply_steer_req = common_fault_avoidance(abs(CS.out.steeringRateDeg) >= MAX_STEER_RATE, lat_active,
                                                                       self.steer_rate_counter, MAX_STEER_RATE_FRAMES)
 
+    if lat_active and not CS.out.steeringPressed:
+      self.steer_req_reset_timer += 1
+    else:
+      self.steer_req_reset_timer = 0
+
+    if 750 <= self.steer_req_reset_timer < 752:
+      apply_steer_req = False
+    elif self.steer_req_reset_timer >= 752:
+      self.steer_req_reset_timer = 0
+
+
+    
     if not lat_active:
       apply_torque = 0
 
@@ -135,19 +147,6 @@ class CarController(CarControllerBase, GasInterceptorCarController):
                                                        CC.latActive, self.params.ANGLE_LIMITS)
 
     self.last_torque = apply_torque
-    RESET_INTERVAL = 750  # 7.5 秒 (750 frames @ 100Hz)
-    RESET_DURATION = 2    # 持續 20ms (2 frames)
-    if CC.latActive:
-      self.steer_req_reset_timer += 1
-    else:
-      self.steer_req_reset_timer = 0
-
-    is_reset_window = (self.steer_req_reset_timer % RESET_INTERVAL) < RESET_DURATION
-    is_straight = abs(CS.out.steeringAngleDeg) < 4.5
-
-    if CC.latActive and is_reset_window and is_straight:
-      apply_steer_req = False
-      apply_torque = 0
 
     # toyota can trace shows STEERING_LKA at 42Hz, with counter adding alternatively 1 and 2;
     # sending it at 100Hz seem to allow a higher rate limit, as the rate limit seems imposed
