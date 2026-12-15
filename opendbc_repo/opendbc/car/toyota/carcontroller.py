@@ -121,13 +121,6 @@ class CarController(CarControllerBase, GasInterceptorCarController):
       self.steer_req_reset_timer += 1
     else:
       self.steer_req_reset_timer = 0
-
-    if 750 <= self.steer_req_reset_timer < 752:
-      apply_steer_req = False
-    elif self.steer_req_reset_timer >= 752:
-      self.steer_req_reset_timer = 0
-
-
     
     if not lat_active:
       apply_torque = 0
@@ -165,10 +158,16 @@ class CarController(CarControllerBase, GasInterceptorCarController):
     # STEERING_LTA does not seem to allow more rate by sending faster, and may wind up easier
     if self.frame % 2 == 0 and self.CP.carFingerprint in TSS2_CAR:
       lta_active = lat_active and self.CP.steerControlType == SteerControlType.angle
+      if 350 <= self.steer_req_reset_timer < 356:
+        lta_active = False
+      elif self.steer_req_reset_timer >= 356:
+        self.steer_req_reset_timer = 0
       # cut steering torque with TORQUE_WIND_DOWN when either EPS torque or driver torque is above
       # the threshold, to limit max lateral acceleration and for driver torque blending respectively.
       full_torque_condition = (abs(CS.out.steeringTorqueEps) < self.params.STEER_MAX and
                                abs(CS.out.steeringTorque) < self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE)
+    
+
 
       # TORQUE_WIND_DOWN at 0 ramps down torque at roughly the max down rate of 1500 units/sec
       torque_wind_down = 100 if lta_active and full_torque_condition else 0
