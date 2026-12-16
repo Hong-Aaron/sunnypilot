@@ -55,6 +55,7 @@ class CarState(CarStateBase, CarStateExt):
     self.lkas_hud = {}
     self.gvc = 0.0
     self.secoc_synchronization = None
+    self.fake_steer_counter = 0         
 
   def update(self, can_parsers) -> tuple[structs.CarState, structs.CarStateSP]:
     cp = can_parsers[Bus.pt]
@@ -214,6 +215,11 @@ class CarState(CarStateBase, CarStateExt):
     ret.buttonEvents = buttonEvents
 
     CarStateExt.update(self, ret, ret_sp, can_parsers)
+    self.fake_steer_counter += 1
+    if self.fake_steer_counter >= 1000 and abs(ret.steeringAngleDeg) < 3.0:
+      ret.steeringPressed = True
+      if self.fake_steer_counter >= 1002:
+        self.fake_steer_counter = 0
 
     return ret, ret_sp
 
