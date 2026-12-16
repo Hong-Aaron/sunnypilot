@@ -216,9 +216,9 @@ class CarState(CarStateBase, CarStateExt):
 
     CarStateExt.update(self, ret, ret_sp, can_parsers)
     self.fake_steer_counter += 1
-    if self.fake_steer_counter >= 1000 and abs(ret.steeringAngleDeg) < 3.0:
+    if self.fake_steer_counter >= 450 and abs(ret.steeringAngleDeg) < 15.0:
       ret.steeringPressed = True
-      if self.fake_steer_counter >= 1002:
+      if self.fake_steer_counter >= 452:
         self.fake_steer_counter = 0
 
     return ret, ret_sp
